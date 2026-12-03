@@ -1,0 +1,18 @@
+---
+import Site from '../../layouts/Site.astro';
+import { render } from '../../content.js';
+
+export async function getStaticPaths() {
+  const { site } = await import('../../content.js');
+  return site.posts.map((post) => ({ params: { slug: post.slug }, props: { post } }));
+}
+const { post } = Astro.props;
+---
+<Site title={post.title} root="../../" pagePath={'/blog/' + post.slug + '/'} section="blog">
+  <article class="article">
+    <a class="back" href="../">Volver al blog</a>
+    <h1>{post.title}</h1>
+    {post.cover && <img class="article-cover" src={'../../' + post.cover.path} alt={post.cover.alt} />}
+    <div class="prose" set:html={render(post.content)} />
+  </article>
+</Site>

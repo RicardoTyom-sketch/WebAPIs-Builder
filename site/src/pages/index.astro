@@ -1,0 +1,31 @@
+---
+import Site from '../layouts/Site.astro';
+import PostList from '../components/PostList.astro';
+import { render, site } from '../content.js';
+
+const { landing, posts } = site;
+const sections = landing ? [...landing.sections].sort((a, b) => a.order - b.order) : [];
+---
+<Site title={landing?.headline ?? 'Blog'} description={landing?.summary}>
+  {landing ? <>
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>{landing.headline}</h1>
+        {landing.summary && <p>{landing.summary}</p>}
+        {posts.length > 0 && <a class="primary" href="./blog/">Leer el blog</a>}
+      </div>
+      <div class="hero-art" aria-hidden="true"></div>
+    </section>
+    <div class="sections">
+      {sections.map(({ title, content }) => (
+        <section class="landing-section">
+          <h2>{title}</h2>
+          <div class="prose" set:html={render(content)} />
+        </section>
+      ))}
+    </div>
+  </> : <>
+    <header class="page-title"><h1>Blog</h1></header>
+    {posts.length ? <PostList posts={posts} base="./blog/" mediaBase="./" /> : <p>Todavía no hay entradas.</p>}
+  </>}
+</Site>

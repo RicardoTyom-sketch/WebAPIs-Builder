@@ -1,0 +1,59 @@
+---
+import { site } from '../content.js';
+import '../styles/site.css';
+
+const { title, root = './', section = 'home', pagePath = '/', description } = Astro.props;
+const metricsUrl = process.env.METRICS_PUBLIC_URL?.replace(/\/$/, '');
+const publicOrigin = process.env.PUBLIC_SITE_ORIGIN?.replace(/\/$/, '');
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description || site.blog_name} />
+    <title>{title} · {site.blog_name}</title>
+  </head>
+  <body>
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <header class="top">
+      <div class="shell top-inner">
+        <a class="brand" href={root}><span class="brand-mark" aria-hidden="true">/</span>{site.blog_name}</a>
+        <nav aria-label="Navegación principal">
+          {site.landing && <a href={root} aria-current={section === 'home' ? 'page' : undefined}>Inicio</a>}
+          {site.posts.length > 0 && <a href={root + 'blog/'} aria-current={section === 'blog' ? 'page' : undefined}>Blog</a>}
+        </nav>
+      </div>
+    </header>
+    <main id="contenido" class="shell"><slot /></main>
+    <footer class="site-footer"><div class="shell">{site.blog_name}</div></footer>
+    {metricsUrl && publicOrigin && <script
+      is:inline
+      data-endpoint={metricsUrl + '/api/v1/visits'}
+      data-origin={publicOrigin}
+      data-blog={site.blog_id}
+      data-path={pagePath}
+    >
+      (() => {
+        const { endpoint, origin, blog, path } = document.currentScript.dataset;
+        if (location.origin !== origin || location.pathname.startsWith('/api/')) return;
+        try {
+          let visitor = localStorage.getItem('webapis-visitor');
+          if (!visitor) {
+            visitor = crypto.randomUUID();
+            localStorage.setItem('webapis-visitor', visitor);
+          }
+          void fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ blog_id: Number(blog), page_path: path, visitor_id: visitor }),
+            credentials: 'omit',
+            keepalive: true,
+          }).catch(() => {});
+        } catch {
+          // La lectura del sitio sigue disponible con almacenamiento bloqueado.
+        }
+      })();
+    </script>}
+  </body>
+</html>

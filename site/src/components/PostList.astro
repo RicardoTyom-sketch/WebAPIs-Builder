@@ -1,0 +1,13 @@
+---
+const { posts, base } = Astro.props;
+---
+<ul class="post-list">
+  {posts.map(({ title, slug, cover }) => (
+    <li>
+      <a class="post-link" href={base + slug + '/'}>
+        {cover && <img src={Astro.props.mediaBase + cover.path} alt={cover.alt} loading="lazy" />}
+        <span>{title}</span>
+      </a>
+    </li>
+  ))}
+</ul>

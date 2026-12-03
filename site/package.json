@@ -1,0 +1,10 @@
+{
+  "name": "webapis-blog",
+  "private": true,
+  "type": "module",
+  "scripts": {"build": "astro build", "dev": "astro dev"},
+  "dependencies": {
+    "astro": "^5.16.0",
+    "markdown-it": "^14.1.0"
+  }
+}
