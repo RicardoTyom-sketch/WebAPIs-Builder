@@ -1,20 +1,32 @@
-# Builder API y sitio Astro
+# WebAPIs Builder
 
-Recibe del CMS una instantánea, ejecuta Astro y guarda el HTML, las portadas y el ZIP de un build. La vista previa, el archivo y la generación requieren el mismo token de servicio que usa el CMS.
+API en Python y FastAPI que recibe una instantánea del CMS y ejecuta Astro con Node.js. Devuelve una vista previa y un archivo ZIP con el sitio estático. El CMS utiliza ese artefacto para publicar.
 
-1. En `site` ejecuta `npm ci`. Astro genera `/`, `/blog/`, `/portafolio/`, `/contacto/` y `/blog/{slug}/` por cada entrada lista.
-2. Crea un entorno virtual Python 3.12 en la raíz del Builder e instala `requirements.txt`. Configura las variables de `.env.example`.
-3. Ejecuta `python -m uvicorn builder_api.main:app --host 127.0.0.1 --port 8001`.
-4. Verifica [Swagger](http://127.0.0.1:8001/docs). Envía la instantánea en JSON con `Content-Length`. La respuesta 201 identifica el build. El CMS utiliza el mismo `build_id` para retransmitir archivos y publicar.
+## Instalación local
 
-[OpenAPI para importar](docs/openapi.json).
+Requisitos: Python 3.12 y Node.js compatible con el proyecto Astro. Desde la raíz del repositorio, en Bash:
 
-El directorio `BUILD_DIR` necesita almacenamiento persistente para conservar vistas previas tras reiniciar. Los builds se generan en un directorio temporal y se mueven tras terminar. Conserva un solo proceso por instancia para respetar la exclusión del Builder. Configura `PUBLIC_SITE_ORIGIN` y `METRICS_PUBLIC_URL` para habilitar la captura en el dominio público.
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+npm --prefix site ci
+cp .env.example .env
+# Configura .env antes de cargarlo.
+set -a
+source ./.env
+set +a
+python -m uvicorn builder_api.main:app --host 127.0.0.1 --port 8001
+```
 
-El tema recibe el nombre, la descripción, la landing, la fotografía y las publicaciones del CMS. El contenido de cada blog viaja en su propia instantánea. El Builder escribe en `media/` las imágenes de esa instantánea e incluye `site/public/theme/walnut.webp` como parte compartida del tema.
+[Swagger local](http://127.0.0.1:8001/docs) · [OpenAPI](docs/openapi.json)
 
-El panel guarda los tipos de sección como una primera línea del contenido Markdown. Por ejemplo, `<!-- webapis:projects -->` hace que los encabezados `###` se muestren como proyectos con detalles desplegables. Perfil administra `about`, `education`, `contact`, `professional` y `personal` en la misma landing. Los enlaces se guardan como `- [Etiqueta](https://ejemplo.com/) — Descripción`. También se admite `mailto`. Las secciones históricas conservan su contenido y aparecen en el portafolio.
+## Variables de entorno
 
-El blog publicado filtra por título, resumen y presencia de portada en el navegador. Las cuatro rutas y los artículos pueden recorrerse dentro de la vista previa con la política de seguridad actual. Las fechas de edición existen en el CMS y el panel. La instantánea del Builder carece de fechas de artículo.
+- `SERVICE_TOKEN` debe coincidir con el del CMS.
+- `BUILD_DIR` indica dónde se guardan los artefactos. `BUILD_TIMEOUT` y `MAX_BUILDS` controlan el tiempo y la retención. `NODE_BINARY` permite indicar el ejecutable de Node.js.
+- `PUBLIC_SITE_ORIGIN` indica el origen del sitio. `PUBLIC_SITE_ORIGINS_BY_BLOG` permite configurar un origen por blog. `METRICS_PUBLIC_URL` señala el servicio al que el sitio envía las visitas.
 
-Para varios sitios en dominios distintos, configura `PUBLIC_SITE_ORIGINS_BY_BLOG` como mapa JSON de ID de blog a origen HTTPS. Para ejecutar todos los blogs locales bajo un solo origen, configura `PUBLIC_SITE_ORIGIN`.
+## Despliegue y comunicación
+
+Ejecuta Builder en una instancia accesible desde el CMS por red privada. Usa un solo proceso de Uvicorn y un directorio de artefactos persistente. El panel recibe la vista previa a través del CMS.
