@@ -33,7 +33,7 @@ class Section(Input):
 class Landing(Input):
     headline: str = Field(min_length=5, max_length=120)
     summary: str | None = Field(default=None, max_length=300)
-    sections: list[Section] = Field(min_length=1, max_length=30)
+    sections: list[Section] = Field(max_length=30)
 
     @model_validator(mode="after")
     def unique_orders(self):
@@ -45,6 +45,8 @@ class Landing(Input):
 class Snapshot(Input):
     blog_id: int = Field(ge=1, le=2_147_483_647)
     blog_name: str = Field(default="Bitácora profesional", min_length=3, max_length=100)
+    blog_description: str | None = Field(default=None, max_length=300)
+    portrait: Cover | None = None
     landing: Landing | None = None
     posts: list[Post]
 

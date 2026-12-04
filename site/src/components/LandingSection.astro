@@ -1,0 +1,34 @@
+---
+import { render } from '../content.js';
+
+const { section } = Astro.props;
+const expandable = section.kind === 'projects';
+---
+<section id={section.id} class:list={['landing-section', { 'has-modules': section.modules.length > 0 }]} aria-labelledby={section.id + '-titulo'}>
+  <header class="section-head">
+    <h2 id={section.id + '-titulo'}>{section.title}</h2>
+    {section.intro && <div class="prose section-intro" set:html={render(section.intro)} />}
+  </header>
+  {section.modules.length > 0 &&
+    <div class="section-items">
+      {section.modules.map((source) => {
+        if (!expandable) return <article class="prose section-item" set:html={render(source)} />;
+        const newline = source.indexOf('\n');
+        const heading = newline < 0 ? source : source.slice(0, newline);
+        const body = newline < 0 ? '' : source.slice(newline + 1).trim();
+        const title = heading.replace(/^###\s*/, '').replace(/\s+#+\s*$/, '');
+        const paragraphEnd = body.search(/\n\s*\n/);
+        const intro = paragraphEnd < 0 ? body : body.slice(0, paragraphEnd);
+        const details = paragraphEnd < 0 ? '' : body.slice(paragraphEnd).trim();
+        return <article class="prose section-item">
+          <h3>{title}</h3>
+          {intro && <div class="prose project-intro" set:html={render(intro)} />}
+          {details && <details class="project-detail">
+            <summary>Ver detalles</summary>
+            <div class="prose" set:html={render(details)} />
+          </details>}
+        </article>;
+      })}
+    </div>
+  }
+</section>

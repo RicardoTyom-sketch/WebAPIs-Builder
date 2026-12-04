@@ -1,13 +1,22 @@
 ---
-const { posts, base } = Astro.props;
+import { excerpt } from '../content.js';
+const { posts, base, mediaBase, featuredId } = Astro.props;
 ---
 <ul class="post-list">
-  {posts.map(({ title, slug, cover }) => (
-    <li>
-      <a class="post-link" href={base + slug + '/'}>
-        {cover && <img src={Astro.props.mediaBase + cover.path} alt={cover.alt} loading="lazy" />}
-        <span>{title}</span>
+  {posts.map(({ post_id, title, slug, cover, content }) => {
+    const summary = excerpt(content);
+    return <li data-post={featuredId ? '' : undefined}
+      data-cover={featuredId ? (cover ? 'yes' : 'no') : undefined}
+      data-search={featuredId ? title + ' ' + (summary ?? '') : undefined}
+      class:list={{ featured: post_id === featuredId }}>
+      <a class="post-link" href={base + slug + '/'} aria-labelledby={'entrada-' + post_id}>
+        {cover && <img src={mediaBase + cover.path} alt={cover.alt} loading="lazy" />}
+        <div class="post-summary">
+          {post_id === featuredId && <span class="post-label">Publicación destacada</span>}
+          <span class="post-title" id={'entrada-' + post_id}>{title}</span>
+          {summary && <p>{summary}</p>}
+        </div>
       </a>
-    </li>
-  ))}
+    </li>;
+  })}
 </ul>

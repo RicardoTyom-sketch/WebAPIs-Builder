@@ -278,7 +278,6 @@
             },
             "type": "array",
             "maxItems": 30,
-            "minItems": 1,
             "title": "Sections"
           }
         },
@@ -379,6 +378,28 @@
             "minLength": 3,
             "title": "Blog Name",
             "default": "Bitácora profesional"
+          },
+          "blog_description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blog Description"
+          },
+          "portrait": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cover"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "landing": {
             "anyOf": [

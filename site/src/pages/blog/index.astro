@@ -1,0 +1,51 @@
+---
+import Site from '../../layouts/Site.astro';
+import PostList from '../../components/PostList.astro';
+import { site } from '../../content.js';
+
+const { blog_description, posts } = site;
+const featured = posts.find(({ cover }) => cover) ?? posts[0];
+const listing = featured ? [featured, ...posts.filter((post) => post !== featured)] : [];
+---
+<Site title="Blog" root="../" pagePath="/blog/" section="blog">
+  <header slot="masthead" class="page-title">
+    <h1>Blog</h1>{blog_description && <p>{blog_description}</p>}
+  </header>
+  <section class="blog-index" aria-label="Publicaciones">
+    {listing.length > 0 ? <>
+      <div id="post-controls" class="post-controls" hidden>
+        <label>Buscar publicaciones <input id="post-search" type="search" placeholder="Título o resumen" /></label>
+        <label>Portada <select id="post-cover">
+          <option value="">Todas</option><option value="yes">Con imagen</option><option value="no">Sin imagen</option>
+        </select></label>
+      </div>
+      <p id="post-results" class="muted" role="status"></p>
+      <PostList posts={listing} base="./" mediaBase="../" featuredId={featured.post_id} />
+    </> : <p class="empty-copy">Las publicaciones aparecerán aquí cuando estén listas.</p>}
+  </section>
+  <script is:inline>
+    (() => {
+      const controls = document.getElementById('post-controls');
+      if (!controls) return;
+      const search = document.getElementById('post-search');
+      const cover = document.getElementById('post-cover');
+      const status = document.getElementById('post-results');
+      const normalize = (value) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+      const rows = [...document.querySelectorAll('[data-post]')].map((row) => ({
+        row, text: normalize(row.dataset.search),
+      }));
+      const filter = () => {
+        const query = normalize(search.value.trim()).split(/\s+/);
+        let count = 0;
+        for (const { row, text } of rows) {
+          row.hidden = !query.every((term) => text.includes(term)) || (cover.value !== '' && cover.value !== row.dataset.cover);
+          if (!row.hidden) count++;
+        }
+        status.textContent = count ? '' : 'No hay publicaciones con esos filtros.';
+      };
+      controls.hidden = false;
+      search.addEventListener('input', filter);
+      cover.addEventListener('change', filter);
+    })();
+  </script>
+</Site>

@@ -1,32 +1,50 @@
 ---
-import { site } from '../content.js';
+import { contacts, site } from '../content.js';
+import ContactLinks from '../components/ContactLinks.astro';
 import '../styles/site.css';
 
 const { title, root = './', section = 'home', pagePath = '/', description } = Astro.props;
 const metricsUrl = process.env.METRICS_PUBLIC_URL?.replace(/\/$/, '');
 const publicOrigin = process.env.PUBLIC_SITE_ORIGIN?.replace(/\/$/, '');
+const brand = site.blog_name;
+const navigation = [
+  { id: 'home', label: 'Inicio', path: '' },
+  { id: 'blog', label: 'Blog', path: 'blog/' },
+  { id: 'portfolio', label: 'Portafolio', path: 'portafolio/' },
+  { id: 'contact', label: 'Contacto', path: 'contacto/' },
+];
 ---
 <!doctype html>
 <html lang="es">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description || site.blog_name} />
-    <title>{title} · {site.blog_name}</title>
+    <meta name="description" content={description || site.blog_description || brand} />
+    <title>{title === brand ? title : title + ' · ' + brand}</title>
   </head>
-  <body>
+  <body id="inicio" data-site-section={section}>
     <a class="skip" href="#contenido">Saltar al contenido</a>
     <header class="top">
       <div class="shell top-inner">
-        <a class="brand" href={root}><span class="brand-mark" aria-hidden="true">/</span>{site.blog_name}</a>
+        <a class="brand" href={root}>{brand}</a>
         <nav aria-label="Navegación principal">
-          {site.landing && <a href={root} aria-current={section === 'home' ? 'page' : undefined}>Inicio</a>}
-          {site.posts.length > 0 && <a href={root + 'blog/'} aria-current={section === 'blog' ? 'page' : undefined}>Blog</a>}
+          {navigation.map(({ id, label, path }) => <a href={root + path}
+            aria-current={id === section ? 'page' : undefined}>{label}</a>)}
         </nav>
       </div>
     </header>
-    <main id="contenido" class="shell"><slot /></main>
-    <footer class="site-footer"><div class="shell">{site.blog_name}</div></footer>
+    <main id="contenido">
+      {Astro.slots.has('masthead') && (
+        <div class="wood-masthead" style={{ '--wood-texture': `url("${root}theme/walnut.webp")` }}>
+          <div class="shell"><slot name="masthead" /></div>
+        </div>
+      )}
+      <div class="shell"><slot /></div>
+    </main>
+    <footer class="site-footer"><div class="shell footer-inner">
+      <a class="brand" href={root}>{brand}</a>
+      <nav aria-label="Medios de contacto"><ContactLinks items={contacts} compact /></nav>
+    </div></footer>
     {metricsUrl && publicOrigin && <script
       is:inline
       data-endpoint={metricsUrl + '/api/v1/visits'}

@@ -1,0 +1,25 @@
+---
+import Site from '../layouts/Site.astro';
+import ContactLinks from '../components/ContactLinks.astro';
+import { contacts, render, sections } from '../content.js';
+
+const intro = sections.find(({ kind }) => kind === 'contact');
+const groups = [
+  { title: 'Contacto académico y profesional', id: 'profesional', kind: 'professional' },
+  { title: 'Redes personales y contenido', id: 'personal', kind: 'personal' },
+];
+---
+<Site title="Contacto" root="../" pagePath="/contacto/" section="contact">
+  <header slot="masthead" class="page-title">
+    <h1>Contacto</h1>
+    {intro && <div class="prose contact-intro" set:html={render(intro.content)} />}
+  </header>
+  {contacts.length > 0 ? <div class="contact-groups">
+    {groups.map(({ title, id, kind }) => {
+      const items = contacts.filter((item) => item.kind === kind);
+      return items.length > 0 && <section aria-labelledby={id}>
+        <h2 id={id}>{title}</h2><ContactLinks items={items} />
+      </section>;
+    })}
+  </div> : <p class="empty-copy">Todavía no hay medios de contacto publicados.</p>}
+</Site>

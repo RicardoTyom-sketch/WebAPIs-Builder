@@ -1,5 +1,6 @@
 import base64
 import binascii
+import json
 import logging
 import mimetypes
 import os
@@ -38,10 +39,11 @@ def require_cms(request: Request, token: HTTPAuthorizationCredentials | None = D
 
 
 class Builder:
-    def __init__(self, output: Path, timeout: int, keep: int):
+    def __init__(self, output: Path, timeout: int, keep: int, origins: dict[str, str]):
         self.output = output.resolve()
         self.timeout = timeout
         self.keep = keep
+        self.origins = origins
         self.lock = threading.Lock()
 
     def build(self, snapshot: Snapshot) -> Build:
@@ -62,25 +64,16 @@ class Builder:
         with tempfile.TemporaryDirectory(prefix=".stage-", dir=self.output) as work:
             stage = Path(work)
             public = stage / "assets"
-            public.mkdir()
+            shutil.copytree(SITE_DIR / "public", public)
             payload = snapshot.model_dump(exclude_none=True)
+            if portrait := payload.get("portrait"):
+                self.write_image(public, portrait, "media/perfil.webp")
             for post in payload["posts"]:
                 cover = post.get("cover")
-                if not cover:
-                    continue
-                try:
-                    data = base64.b64decode(cover.pop("data"), validate=True)
-                    if data[:4] != b"RIFF" or data[8:12] != b"WEBP":
-                        raise ValueError("Formato inválido")
-                except (ValueError, binascii.Error) as exc:
-                    raise HTTPException(422, "La portada debe ser una imagen WebP válida.") from exc
-                cover["path"] = f"media/{post['post_id']}.webp"
-                target = public / cover["path"]
-                target.parent.mkdir(exist_ok=True)
-                target.write_bytes(data)
+                if cover:
+                    self.write_image(public, cover, f"media/{post['post_id']}.webp")
 
             data_file = stage / "snapshot.json"
-            import json
             data_file.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
             result = stage / "result"
             static = result / "static"
@@ -90,6 +83,7 @@ class Builder:
                 "WEBAPIS_OUT_DIR": str(static),
                 "WEBAPIS_PUBLIC_DIR": str(public),
                 "ASTRO_TELEMETRY_DISABLED": "1",
+                "PUBLIC_SITE_ORIGIN": self.origins.get(str(snapshot.blog_id), os.getenv("PUBLIC_SITE_ORIGIN", "")),
             }
             cli = SITE_DIR / "node_modules" / "astro" / "astro.js"
             if not cli.is_file():
@@ -123,6 +117,19 @@ class Builder:
             preview_url=f"/api/v1/builds/{build_id}/preview/",
         )
 
+    @staticmethod
+    def write_image(public: Path, image: dict, path: str):
+        try:
+            data = base64.b64decode(image.pop("data"), validate=True)
+            if data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+                raise ValueError("Formato inválido")
+        except (ValueError, binascii.Error) as exc:
+            raise HTTPException(422, "La imagen debe estar codificada como WebP.") from exc
+        image["path"] = path
+        target = public / path
+        target.parent.mkdir(exist_ok=True)
+        target.write_bytes(data)
+
     def prune(self):
         builds = sorted(
             (entry for entry in self.output.iterdir()
@@ -154,18 +161,26 @@ def create_app() -> FastAPI:
     app = FastAPI(title="WebAPIs · Builder", version="1.0.0",
                   description="Generación Astro y entrega de un artefacto estático inmutable.")
     app.state.token = os.getenv("SERVICE_TOKEN", "")
+    origins = json.loads(os.getenv("PUBLIC_SITE_ORIGINS_BY_BLOG") or "{}")
+    if not isinstance(origins, dict) or any(
+        re.fullmatch(r"[1-9][0-9]*", key) is None or not isinstance(value, str) or not value
+        for key, value in origins.items()
+    ):
+        raise ValueError("PUBLIC_SITE_ORIGINS_BY_BLOG requiere IDs de blog y orígenes públicos.")
     app.state.builder = Builder(
         Path(os.getenv("BUILD_DIR", "runtime/builds")),
         int(os.getenv("BUILD_TIMEOUT", "50")),
         max(1, int(os.getenv("MAX_BUILDS", "5"))),
+        origins,
     )
-    for config in ("PUBLIC_SITE_ORIGIN", "METRICS_PUBLIC_URL"):
-        value = os.getenv(config, "")
+    urls = {"PUBLIC_SITE_ORIGIN": os.getenv("PUBLIC_SITE_ORIGIN", ""),
+            "METRICS_PUBLIC_URL": os.getenv("METRICS_PUBLIC_URL", ""), **origins}
+    for config, value in urls.items():
         if value:
             parsed = urlsplit(value)
             if not parsed.hostname or not (
                 parsed.scheme == "https" or (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"})
-            ) or parsed.username or parsed.password:
+            ) or parsed.username or parsed.password or parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
                 raise ValueError(f"{config} requiere una URL HTTPS o local.")
 
     @app.middleware("http")

@@ -1,18 +1,28 @@
 ---
 import Site from '../../layouts/Site.astro';
-import { render } from '../../content.js';
+import PostList from '../../components/PostList.astro';
+import { renderArticle, site } from '../../content.js';
 
 export async function getStaticPaths() {
   const { site } = await import('../../content.js');
   return site.posts.map((post) => ({ params: { slug: post.slug }, props: { post } }));
 }
 const { post } = Astro.props;
+const author = site.landing?.headline ?? site.blog_name;
+const related = site.posts.filter(({ post_id }) => post_id !== post.post_id).slice(0, 2);
 ---
 <Site title={post.title} root="../../" pagePath={'/blog/' + post.slug + '/'} section="blog">
   <article class="article">
-    <a class="back" href="../">Volver al blog</a>
-    <h1>{post.title}</h1>
+    <header class="article-head">
+      <a class="back" href="../">Volver al blog</a>
+      <h1>{post.title}</h1>
+      <p class="article-author">{author}</p>
+    </header>
     {post.cover && <img class="article-cover" src={'../../' + post.cover.path} alt={post.cover.alt} />}
-    <div class="prose" set:html={render(post.content)} />
+    <div class="prose" set:html={renderArticle(post.content)} />
+    {related.length > 0 && <aside class="related" aria-labelledby="relacionadas">
+      <h2 id="relacionadas">Más publicaciones</h2>
+      <PostList posts={related} base="../" mediaBase="../../" />
+    </aside>}
   </article>
 </Site>

@@ -1,0 +1,17 @@
+---
+import Site from '../layouts/Site.astro';
+import LandingSection from '../components/LandingSection.astro';
+import { contacts, portfolioSections } from '../content.js';
+---
+<Site title="Portafolio" root="../" pagePath="/portafolio/" section="portfolio">
+  <header slot="masthead" class="page-title"><h1>Portafolio</h1></header>
+  {portfolioSections.length > 0 ? <>
+    <nav class="section-index" aria-label="Secciones del portafolio">
+      {portfolioSections.map((section) => <a href={'#' + section.id}>{section.title}</a>)}
+    </nav>
+    <div class="sections">{portfolioSections.map((section) => <LandingSection section={section} />)}</div>
+  </> : <p class="empty-copy">El portafolio se está preparando.</p>}
+  {contacts.length > 0 && <section class="portfolio-contact">
+    <h2>Contacto</h2><a href="../contacto/">Consultar medios de contacto</a>
+  </section>}
+</Site>

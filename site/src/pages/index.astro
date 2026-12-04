@@ -1,31 +1,42 @@
 ---
 import Site from '../layouts/Site.astro';
 import PostList from '../components/PostList.astro';
-import { render, site } from '../content.js';
+import { excerpt, portfolioSections, site } from '../content.js';
 
-const { landing, posts } = site;
-const sections = landing ? [...landing.sections].sort((a, b) => a.order - b.order) : [];
+const { landing, posts, portrait } = site;
+const headline = landing?.headline ?? site.blog_name;
+const summary = landing?.summary ?? site.blog_description;
+const education = portfolioSections.find(({ kind }) => kind === 'education');
+const highlights = portfolioSections.filter(({ kind }) => kind === 'learning' || kind === 'projects');
+const featuredSections = highlights.length ? highlights : portfolioSections.slice(0, 2);
 ---
-<Site title={landing?.headline ?? 'Blog'} description={landing?.summary}>
-  {landing ? <>
-    <section class="hero">
-      <div class="hero-copy">
-        <h1>{landing.headline}</h1>
-        {landing.summary && <p>{landing.summary}</p>}
-        {posts.length > 0 && <a class="primary" href="./blog/">Leer el blog</a>}
+<Site title={headline} description={summary}>
+  <section slot="masthead" class:list={['hero', { 'has-portrait': portrait }]}>
+    <div class="hero-copy">
+      <h1>{headline}</h1>
+      {summary && <p class="hero-summary">{summary}</p>}
+      {education && <p class="hero-education">{excerpt(education.intro || education.content)}</p>}
+      <div class="hero-actions">
+        <a class="hero-link primary-link" href="./portafolio/">Ver portafolio</a>
+        <a class="hero-link" href="./blog/">Leer el blog</a>
       </div>
-      <div class="hero-art" aria-hidden="true"></div>
-    </section>
-    <div class="sections">
-      {sections.map(({ title, content }) => (
-        <section class="landing-section">
-          <h2>{title}</h2>
-          <div class="prose" set:html={render(content)} />
-        </section>
-      ))}
     </div>
-  </> : <>
-    <header class="page-title"><h1>Blog</h1></header>
-    {posts.length ? <PostList posts={posts} base="./blog/" mediaBase="./" /> : <p>Todavía no hay entradas.</p>}
-  </>}
+    {portrait && <figure class="portrait">
+      <img src={'./' + portrait.path} alt={portrait.alt} fetchpriority="high" />
+    </figure>}
+  </section>
+  {featuredSections.length > 0 && <div class="home-overview">
+    {featuredSections.map((section) => <section class="home-highlight" aria-labelledby={section.id + '-resumen'}>
+      <h2 id={section.id + '-resumen'}>{section.title}</h2>
+      {section.intro && <p>{excerpt(section.intro)}</p>}
+      {section.modules.length > 0 && <ul>
+        {section.modules.slice(0, 3).map((module) => <li>{module.split('\n')[0].replace(/^###\s*/, '')}</li>)}
+      </ul>}
+      <a href={'./portafolio/#' + section.id}>Ver en el portafolio</a>
+    </section>)}
+  </div>}
+  {posts.length > 0 && <section class="recent-posts" aria-labelledby="recientes">
+    <header class="section-bar"><h2 id="recientes">Publicaciones recientes</h2><a href="./blog/">Ver blog</a></header>
+    <PostList posts={posts.slice(0, 3)} base="./blog/" mediaBase="./" />
+  </section>}
 </Site>
