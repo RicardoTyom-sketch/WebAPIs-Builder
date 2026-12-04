@@ -29,4 +29,4 @@ python -m uvicorn builder_api.main:app --host 127.0.0.1 --port 8001
 
 ## Despliegue y comunicación
 
-Ejecuta Builder en una instancia accesible desde el CMS por red privada. Usa un solo proceso de Uvicorn y un directorio de artefactos persistente. El panel recibe la vista previa a través del CMS.
+En EC2 el CMS se conecta a Builder por `http://172.31.39.191:8001`. El proxy acepta solicitudes desde la instancia del CMS. Builder usa un proceso de Uvicorn bajo systemd y guarda los artefactos en `/var/lib/webapis-builder/builds`. El [panel de producción](https://webapis-frontend.vercel.app/) recibe la vista previa a través del CMS.
